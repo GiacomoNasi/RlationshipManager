@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, FlatList, StatusBar, Button, Pressable } from 'react-native';
 import { relationship } from '../persistence/schema';
-import { getRelationships } from '../services/relationship_service';
+import { deleteRelationship, getRelationships } from '../services/relationship_service';
 import { useNavigation } from '@react-navigation/native';
 
 // Estrae automaticamente il tipo TypeScript dalla tabella Drizzle
@@ -127,7 +127,16 @@ export default function RelationshipListPage() {
       <StatusBar barStyle="dark-content" />
       <Text style={styles.screenTitle}>
         Your Relationships         
-        {selectionMode && <Button title="Exit selection mode" onPress={() => {setSelectionMode(false);}} />}
+        {selectionMode && <>
+          <Button title="Exit selection mode" onPress={() => {setSelectionMode(false);}} />
+          <Button title="Delete selected" onPress={() => {
+            selectedRelationships.forEach(async (relationship) => {
+              await deleteRelationship(relationship.id);
+            });
+            setSelectionMode(false);
+            fetchRelationships();
+          }} />
+        </>}
         {!selectionMode && <Button title="Add Relationship" onPress={() => {navigation.navigate('AddRelationship')}} />}
       </Text>
 
