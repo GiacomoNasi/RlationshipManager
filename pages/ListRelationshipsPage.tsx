@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, FlatList, StatusBar, Button } from 'react-native';
+import { StyleSheet, Text, View, FlatList, StatusBar, Button, Pressable } from 'react-native';
 import { relationship } from '../persistence/schema';
 import { getRelationships } from '../services/relationship_service';
 import { useNavigation } from '@react-navigation/native';
@@ -12,7 +12,13 @@ export default function RelationshipListPage() {
   const [loading, setLoading] = useState(true);
   const navigation = useNavigation();
 
+
   const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedRelationships, setSelectedRelationships] = useState<Set<Relationship>>(new Set());
+  const [hasScrolled, setHasScrolled] = useState(false);
+  const hasScrolledRef = React.useRef(hasScrolled);
+  const [firstLongPressedRelationship, setFirstLongPressedRelationship] = useState<Relationship | null>(null);
+
 
   // Funzione per recuperare i dati dal database
   const fetchRelationships = async () => {
@@ -31,20 +37,69 @@ export default function RelationshipListPage() {
     fetchRelationships();
   }, []);
 
+  useEffect(() => {
+    console.log("hasScrolled changed: ", hasScrolled);
+    hasScrolledRef.current = hasScrolled; 
+  }, [hasScrolled]);
+
+  useEffect(() => {
+    console.log("Selected relationships changed: ", Array.from(selectedRelationships).map(r => r.name));
+    if (selectedRelationships.size == 0) {
+      setSelectionMode(false);
+    }
+  }, [selectedRelationships]);
+
+  useEffect(() => { // Reset states when exiting selectionMode
+    if (!selectionMode) {
+      setSelectedRelationships(new Set()); 
+      setHasScrolled(false);
+    }
+  }, [selectionMode]);
+
   // Elemento della lista
   const renderItem = ({ item }: { item: Relationship }) => (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text style={styles.name}>{item.name}</Text>
-        <View style={styles.scoreBadge}>
-          <Text style={styles.scoreText}>⭐ {item.score}/10</Text>
+    <Pressable 
+
+      onPressOut={() => {
+        if (selectionMode && !hasScrolledRef.current) {
+          if (selectedRelationships.has(item) && firstLongPressedRelationship?.id !== item.id) {
+            setSelectedRelationships(prev => new Set([...prev].filter(r => r.id !== item.id)));
+          } else{
+            setSelectedRelationships(prev => new Set(prev).add(item));
+          }
+          setFirstLongPressedRelationship(null);
+        }
+      }}  
+
+      onPressIn={() => {
+        
+        if (!selectionMode) { // Enter in selectionMode after a long press and add current
+        
+          setTimeout(() => {
+            console.log("TIMEOUT END - hasScrolled: ", hasScrolledRef.current);
+            if (!hasScrolledRef.current) {
+              setSelectionMode(true);
+              setSelectedRelationships(new Set([item]));
+              setFirstLongPressedRelationship(item);
+            }
+          }, 1000);
+        }
+
+      }}
+>
+      <View style={styles.card}>     
+        <View style={styles.headerRow}>
+          <Text style={styles.name}>{item.name} {selectedRelationships.has(item) && "*"}</Text>
+          <View style={styles.scoreBadge}>
+            <Text style={styles.scoreText}>⭐ {item.score}/10</Text>
+          </View>
+        </View>
+        
+        <View style={styles.footerRow}>
+          <Text style={styles.typeTag}>{item.type.toUpperCase()}</Text>
         </View>
       </View>
-      
-      <View style={styles.footerRow}>
-        <Text style={styles.typeTag}>{item.type.toUpperCase()}</Text>
-      </View>
-    </View>
+    </Pressable>
   );
 
   if (loading) {
@@ -59,8 +114,9 @@ export default function RelationshipListPage() {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
       <Text style={styles.screenTitle}>
-        Your Relationships 
-        <Button title="Add Relationship" onPress={() => {navigation.navigate('AddRelationship')}} />
+        Your Relationships         
+        {selectionMode && <Button title="Exit selection mode" onPress={() => {setSelectionMode(false);}} />}
+        {!selectionMode && <Button title="Add Relationship" onPress={() => {navigation.navigate('AddRelationship')}} />}
       </Text>
 
       {relationships.length === 0 ? (
@@ -75,6 +131,14 @@ export default function RelationshipListPage() {
           renderItem={renderItem}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
+          onScrollBeginDrag={() => {
+            console.log("Scroll start");
+            setHasScrolled(true);
+          }}
+          onScrollEndDrag={() => {
+            console.log("Scroll end");
+            setHasScrolled(false);
+          }}
         />
       )}
     </View>
