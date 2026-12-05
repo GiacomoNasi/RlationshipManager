@@ -14,6 +14,7 @@ export default function RelationshipListPage() {
 
 
   const [selectionMode, setSelectionMode] = useState(false);
+  const [pressedRelationship, setPressedRelationship] = useState<Relationship | null>(null);
   const [selectedRelationships, setSelectedRelationships] = useState<Set<Relationship>>(new Set());
   const [hasScrolled, setHasScrolled] = useState(false);
   const hasScrolledRef = React.useRef(hasScrolled);
@@ -60,8 +61,19 @@ export default function RelationshipListPage() {
   const renderItem = ({ item }: { item: Relationship }) => (
     <Pressable 
 
+      onPress={() => {
+        if (selectionMode) {
+          if (selectedRelationships.has(item) && firstLongPressedRelationship?.id !== item.id) {
+            setSelectedRelationships(prev => new Set([...prev].filter(r => r.id !== item.id)));
+          } else{
+            setSelectedRelationships(prev => new Set(prev).add(item));
+          }
+        }
+      }}
+
       onPressOut={() => {
-        if (selectionMode && !hasScrolledRef.current) {
+        console.log("PRESS-OUT hasScrolled: ", hasScrolledRef.current);
+        if (firstLongPressedRelationship && selectionMode && !hasScrolledRef.current) {
           if (selectedRelationships.has(item) && firstLongPressedRelationship?.id !== item.id) {
             setSelectedRelationships(prev => new Set([...prev].filter(r => r.id !== item.id)));
           } else{
@@ -72,12 +84,12 @@ export default function RelationshipListPage() {
       }}  
 
       onPressIn={() => {
-        
+        setPressedRelationship(item);
         if (!selectionMode) { // Enter in selectionMode after a long press and add current
         
           setTimeout(() => {
             console.log("TIMEOUT END - hasScrolled: ", hasScrolledRef.current);
-            if (!hasScrolledRef.current) {
+            if (!hasScrolledRef.current && pressedRelationship?.id === item.id) {
               setSelectionMode(true);
               setSelectedRelationships(new Set([item]));
               setFirstLongPressedRelationship(item);
@@ -87,9 +99,9 @@ export default function RelationshipListPage() {
 
       }}
 >
-      <View style={styles.card}>     
+      <View style={selectedRelationships.has(item) ? styles.cardMarkedForDeletion : styles.card}>     
         <View style={styles.headerRow}>
-          <Text style={styles.name}>{item.name} {selectedRelationships.has(item) && "*"}</Text>
+          <Text style={styles.name}>{item.name} </Text>
           <View style={styles.scoreBadge}>
             <Text style={styles.scoreText}>⭐ {item.score}/10</Text>
           </View>
@@ -177,6 +189,19 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+cardMarkedForDeletion: {
+    backgroundColor: '#ffffff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#ef4444',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
