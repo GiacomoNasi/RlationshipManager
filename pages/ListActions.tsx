@@ -52,7 +52,9 @@ export default function ListActionsPage({
       </View>
       <View style={styles.footerRow}>
         <Text style={styles.typeTag}>
-          {item.expirationDate.toLocaleDateString()}
+          {item.expirationDate
+            ? item.expirationDate.toLocaleDateString()
+            : 'No expiration date'}
         </Text>
       </View>
     </View>

@@ -13,5 +13,5 @@ export const action = sqliteTable('action', {
   relationshipId: integer('relationship_id').notNull()
     .references(() => relationship.id, { onDelete: 'cascade' }),
   reward: integer('reward').notNull(),
-  expirationDate: integer('expiration_date', { mode: 'timestamp' }).notNull()
+  expirationDate: integer('expiration_date', { mode: 'timestamp' })
 });

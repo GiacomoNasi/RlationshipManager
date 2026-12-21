@@ -46,7 +46,7 @@ export function addAction(
   name: string,
   relationshipId: number,
   reward: number,
-  expirationDate: Date,
+  expirationDate: Date | null,
 ) {
   return changeEntities("addAction", "created", () =>
     db.insert(action).values({ name, relationshipId, reward, expirationDate }).run(),

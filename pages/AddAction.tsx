@@ -32,13 +32,16 @@ export default function AddActionPage({
       return;
     }
 
-    const parsedExpirationDate = new Date(`${expirationDate}T23:59:59`);
-    if (!expirationDate || Number.isNaN(parsedExpirationDate.getTime())) {
-      Alert.alert(
-        'Invalid expiration date',
-        'Enter a valid date in YYYY-MM-DD format.',
-      );
-      return;
+    let parsedExpirationDate: Date | null = null;
+    if (expirationDate.trim()) {
+      parsedExpirationDate = new Date(`${expirationDate}T23:59:59`);
+      if (Number.isNaN(parsedExpirationDate.getTime())) {
+        Alert.alert(
+          'Invalid expiration date',
+          'Enter a valid date in YYYY-MM-DD format, or leave it blank.',
+        );
+        return;
+      }
     }
 
     const parsedReward = Number(reward);
@@ -91,10 +94,10 @@ export default function AddActionPage({
           onChangeText={setReward}
         />
 
-        <Text style={styles.label}>Expiration date (YYYY-MM-DD)</Text>
+        <Text style={styles.label}>Expiration date (YYYY-MM-DD, optional)</Text>
         <TextInput
           style={styles.input}
-          placeholder="2026-12-31"
+          placeholder="Leave blank or enter 2026-12-31"
           placeholderTextColor="#999"
           value={expirationDate}
           onChangeText={setExpirationDate}
