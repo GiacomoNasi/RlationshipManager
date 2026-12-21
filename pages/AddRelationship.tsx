@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, StatusBar } from "react-native";
 import { addRelationship } from "../services/relationship_service";
+import { useNavigation } from "@react-navigation/native";
 
 enum RelationshipType {
     FRIEND = "friend",
@@ -13,14 +14,13 @@ export default function AddRelationshipPage() {
     const [name, setName] = useState('');
     const [type, setType] = useState<RelationshipType>(RelationshipType.FRIEND);
     const [score, setScore] = useState('5');
+    const navigation = useNavigation();
 
     const handleSave = async () => {
         console.log("Dati inseriti:", { name, type, score: Number(score) });
         const addResult = await addRelationship(name, type, Number(score));
-        console.log("Inserted id: ", addResult.lastInsertRowId
-
-            
-        );
+        console.log("Inserted id: ", addResult.lastInsertRowId);
+        navigation.navigate('ListRelationships')
     };
 
     return (
