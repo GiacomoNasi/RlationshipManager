@@ -3,6 +3,6 @@ CREATE TABLE `action` (
 	`name` text NOT NULL,
 	`relationship_id` integer NOT NULL,
 	`reward` integer NOT NULL,
-	`expiration_date` integer NOT NULL,
+	`expiration_date` integer,
 	FOREIGN KEY (`relationship_id`) REFERENCES `relationship`(`id`) ON UPDATE no action ON DELETE cascade
 );

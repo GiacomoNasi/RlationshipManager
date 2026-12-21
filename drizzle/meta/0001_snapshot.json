@@ -39,7 +39,7 @@
           "name": "expiration_date",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         }
       },
