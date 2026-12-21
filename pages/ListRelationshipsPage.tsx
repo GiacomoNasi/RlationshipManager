@@ -69,6 +69,11 @@ export default function RelationshipListPage() {
           } else{
             setSelectedRelationships(prev => new Set(prev).add(item));
           }
+        } else {
+          navigation.navigate('ListActions', {
+            relationshipId: item.id,
+            relationshipName: item.name,
+          });
         }
       }}
 

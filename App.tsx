@@ -12,6 +12,8 @@ import * as schema from './persistence/schema';
 
 // Importa le tue pagine (verifica che i percorsi corrispondano alla struttura delle tue cartelle)
 import AddRelationshipPage from './pages/AddRelationship';
+import ListActionsPage from './pages/ListActions';
+import AddActionPage from './pages/AddAction';
 import {StaticParamList} from '@react-navigation/native';
 
 
@@ -39,6 +41,24 @@ const RootStack = createNativeStackNavigator({
     AddRelationship: {
       screen: AddRelationshipPage,
       options: {title: 'Welcome'},
+    },
+
+    ListActions: {
+      screen: ListActionsPage,
+      options: {title: 'Actions'},
+      initialParams: {
+        relationshipId: 0,
+        relationshipName: '',
+      },
+    },
+
+    AddAction: {
+      screen: AddActionPage,
+      options: {title: 'New Action'},
+      initialParams: {
+        relationshipId: 0,
+        relationshipName: '',
+      },
     },
     
   },
