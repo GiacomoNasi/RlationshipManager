@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ScrollView,
+  Alert,
   StatusBar,
   Text,
   TextInput,
@@ -27,25 +28,41 @@ export default function AddActionPage({
 
   const handleSave = async () => {
     if (!name.trim()) {
+      Alert.alert('Name required', 'Enter a name for this action.');
       return;
     }
 
     const parsedExpirationDate = new Date(`${expirationDate}T23:59:59`);
     if (!expirationDate || Number.isNaN(parsedExpirationDate.getTime())) {
+      Alert.alert(
+        'Invalid expiration date',
+        'Enter a valid date in YYYY-MM-DD format.',
+      );
       return;
     }
 
-    await addAction(
-      name.trim(),
-      relationshipId,
-      Number(reward),
-      parsedExpirationDate,
-    );
+    const parsedReward = Number(reward);
+    if (!Number.isInteger(parsedReward)) {
+      Alert.alert('Invalid reward', 'Enter a whole number for the reward.');
+      return;
+    }
 
-    navigation.navigate('ListActions', {
-      relationshipId,
-      relationshipName,
-    });
+    try {
+      const result = await addAction(
+        name.trim(),
+        relationshipId,
+        parsedReward,
+        parsedExpirationDate,
+      );
+      console.log('[AddAction] Action created successfully.', result);
+      navigation.navigate('ListActions', {
+        relationshipId,
+        relationshipName,
+      });
+    } catch (error) {
+      console.error('[AddAction] Failed to create action.', error);
+      Alert.alert('Unable to save action', 'Please try again.');
+    }
   };
 
   return (
