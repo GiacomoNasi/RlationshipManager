@@ -125,20 +125,38 @@ export default function RelationshipListPage() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <Text style={styles.screenTitle}>
-        Your Relationships         
-        {selectionMode && <>
-          <Button title="Exit selection mode" onPress={() => {setSelectionMode(false);}} />
-          <Button title="Delete selected" onPress={() => {
-            selectedRelationships.forEach(async (relationship) => {
-              await deleteRelationship(relationship.id);
-            });
-            setSelectionMode(false);
-            fetchRelationships();
-          }} />
-        </>}
-        {!selectionMode && <Button title="Add Relationship" onPress={() => {navigation.navigate('AddRelationship')}} />}
-      </Text>
+      <Text style={styles.screenTitle}>Your Relationships</Text>
+
+      {selectionMode ? (
+        <View style={styles.selectionActions}>
+          <Button title="Exit selection mode" onPress={() => setSelectionMode(false)} />
+          <Pressable
+            accessibilityRole="button"
+            style={styles.deleteButton}
+            onPress={() => {
+              selectedRelationships.forEach(async (relationship) => {
+                await deleteRelationship(relationship.id);
+              });
+              setSelectionMode(false);
+              fetchRelationships();
+            }}
+          >
+            <Text style={styles.deleteButtonText}>
+              Delete selected ({selectedRelationships.size})
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.addButton}
+          onPress={() => navigation.navigate('AddRelationship')}
+        >
+          <Text style={styles.addButtonIcon}>+</Text>
+          <Text style={styles.addButtonText}>Add Relationship</Text>
+          <Text style={styles.addButtonArrow}>›</Text>
+        </Pressable>
+      )}
 
       {relationships.length === 0 ? (
         <View style={styles.emptyContainer}>
@@ -187,8 +205,73 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontWeight: 'bold',
     color: '#1a1a1a',
-    marginBottom: 16,
+    marginBottom: 12,
     paddingHorizontal: 4,
+  },
+  addButton: {
+    minHeight: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#007AFF',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    marginBottom: 18,
+    shadowColor: '#007AFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  addButtonIcon: {
+    width: 32,
+    height: 32,
+    lineHeight: 30,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    color: '#ffffff',
+    fontSize: 25,
+    fontWeight: '500',
+    textAlign: 'center',
+    marginRight: 12,
+    overflow: 'hidden',
+  },
+  addButtonText: {
+    flex: 1,
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  addButtonArrow: {
+    color: '#ffffff',
+    fontSize: 28,
+    fontWeight: '300',
+    marginLeft: 8,
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+    gap: 8,
+  },
+  deleteButton: {
+    flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#D92D20',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    shadowColor: '#D92D20',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  deleteButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
   },
   listContainer: {
     paddingBottom: 20,
