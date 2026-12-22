@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StatusBar, Text, View } from 'react-native';
+import { Button, Pressable, StatusBar, Text, View } from 'react-native';
 import { StaticScreenProps, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { action } from '../../persistence/schema';
-import { getActionsByRelationship } from '../../services/relationship_service';
+import { deleteAction, getActionsByRelationship } from '../../services/relationship_service';
 import { relationshipStyles as styles } from '../relationshipStyles';
+import { SelectableActionList } from '../../components/SelectableCardList';
 
 type Action = typeof action.$inferSelect;
 
@@ -17,6 +18,8 @@ export default function ListActionsPage({
 }: StaticScreenProps<ListActionsParams>) {
   const [actions, setActions] = useState<Action[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedActions, setSelectedActions] = useState<Set<Action>>(new Set());
   const navigation = useNavigation();
   const { relationshipId, relationshipName } = route.params;
 
@@ -42,22 +45,9 @@ export default function ListActionsPage({
     }, [fetchActions]),
   );
 
-  const renderItem = ({ item }: { item: Action }) => (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text style={styles.name}>{item.name}</Text>
-        <View style={styles.scoreBadge}>
-          <Text style={styles.scoreText}>+{item.reward}</Text>
-        </View>
-      </View>
-      <View style={styles.footerRow}>
-        <Text style={styles.typeTag}>
-          {item.expirationDate
-            ? item.expirationDate.toLocaleDateString()
-            : 'No expiration date'}
-        </Text>
-      </View>
-    </View>
+  const handleSelectionChange = useCallback(
+    (items: Action[]) => setSelectedActions(new Set(items)),
+    [],
   );
 
   if (loading) {
@@ -73,18 +63,37 @@ export default function ListActionsPage({
       <StatusBar barStyle="dark-content" />
       <Text style={styles.screenTitle}>{relationshipName}</Text>
 
-      <Pressable
-        accessibilityRole="button"
-        style={styles.addButton}
-        onPress={() => navigation.navigate('AddAction', {
-          relationshipId,
-          relationshipName,
-        })}
-      >
-        <Text style={styles.addButtonIcon}>+</Text>
-        <Text style={styles.addButtonText}>Add Action</Text>
-        <Text style={styles.addButtonArrow}>›</Text>
-      </Pressable>
+      {selectionMode ? (
+        <View style={styles.selectionActions}>
+          <Button title="Exit selection mode" onPress={() => setSelectionMode(false)} />
+          <Pressable
+            accessibilityRole="button"
+            style={styles.deleteButton}
+            onPress={async () => {
+              await Promise.all(Array.from(selectedActions).map((item) => deleteAction(item.id)));
+              setSelectionMode(false);
+              fetchActions();
+            }}
+          >
+            <Text style={styles.deleteButtonText}>
+              Delete selected ({selectedActions.size})
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.addButton}
+          onPress={() => navigation.navigate('AddAction', {
+            relationshipId,
+            relationshipName,
+          })}
+        >
+          <Text style={styles.addButtonIcon}>+</Text>
+          <Text style={styles.addButtonText}>Add Action</Text>
+          <Text style={styles.addButtonArrow}>›</Text>
+        </Pressable>
+      )}
 
       {actions.length === 0 ? (
         <View style={styles.emptyContainer}>
@@ -92,12 +101,11 @@ export default function ListActionsPage({
           <Text style={styles.emptySubText}>Add a new action!</Text>
         </View>
       ) : (
-        <FlatList
-          data={actions}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={renderItem}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
+        <SelectableActionList
+          items={actions}
+          selectionMode={selectionMode}
+          onSelectionModeChange={setSelectionMode}
+          onSelectionChange={handleSelectionChange}
         />
       )}
     </View>

@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Text, View, FlatList, StatusBar, Button, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Text, View, StatusBar, Button, Pressable } from 'react-native';
 import { relationship } from '../../persistence/schema';
 import { deleteRelationship, getRelationships } from '../../services/relationship_service';
 import { useNavigation } from '@react-navigation/native';
 import { relationshipStyles as styles } from '../relationshipStyles';
+import { SelectableRelationshipList } from '../../components/SelectableCardList';
 
 // Estrae automaticamente il tipo TypeScript dalla tabella Drizzle
 type Relationship = typeof relationship.$inferSelect;
@@ -15,11 +16,7 @@ export default function RelationshipListPage() {
 
 
   const [selectionMode, setSelectionMode] = useState(false);
-  const [pressedRelationship, setPressedRelationship] = useState<Relationship | null>(null);
   const [selectedRelationships, setSelectedRelationships] = useState<Set<Relationship>>(new Set());
-  const [hasScrolled, setHasScrolled] = useState(false);
-  const hasScrolledRef = React.useRef(hasScrolled);
-  const [firstLongPressedRelationship, setFirstLongPressedRelationship] = useState<Relationship | null>(null);
 
 
   // Funzione per recuperare i dati dal database
@@ -39,10 +36,10 @@ export default function RelationshipListPage() {
     fetchRelationships();
   }, []);
 
-  useEffect(() => {
-    console.log("hasScrolled changed: ", hasScrolled);
-    hasScrolledRef.current = hasScrolled; 
-  }, [hasScrolled]);
+  const handleSelectionChange = useCallback(
+    (items: Relationship[]) => setSelectedRelationships(new Set(items)),
+    [],
+  );
 
   useEffect(() => {
     console.log("Selected relationships changed: ", Array.from(selectedRelationships).map(r => r.name));
@@ -50,75 +47,6 @@ export default function RelationshipListPage() {
       setSelectionMode(false);
     }
   }, [selectedRelationships]);
-
-  useEffect(() => { // Reset states when exiting selectionMode
-    if (!selectionMode) {
-      setSelectedRelationships(new Set()); 
-      setHasScrolled(false);
-    }
-  }, [selectionMode]);
-
-  // Elemento della lista
-  const renderItem = ({ item }: { item: Relationship }) => (
-    <Pressable 
-
-      onPress={() => {
-        if (selectionMode) {
-          if (selectedRelationships.has(item) && firstLongPressedRelationship?.id !== item.id) {
-            setSelectedRelationships(prev => new Set([...prev].filter(r => r.id !== item.id)));
-          } else{
-            setSelectedRelationships(prev => new Set(prev).add(item));
-          }
-        } else {
-          navigation.navigate('ListActions', {
-            relationshipId: item.id,
-            relationshipName: item.name,
-          });
-        }
-      }}
-
-      onPressOut={() => {
-        console.log("PRESS-OUT hasScrolled: ", hasScrolledRef.current);
-        if (firstLongPressedRelationship && selectionMode && !hasScrolledRef.current) {
-          if (selectedRelationships.has(item) && firstLongPressedRelationship?.id !== item.id) {
-            setSelectedRelationships(prev => new Set([...prev].filter(r => r.id !== item.id)));
-          } else{
-            setSelectedRelationships(prev => new Set(prev).add(item));
-          }
-          setFirstLongPressedRelationship(null);
-        }
-      }}  
-
-      onPressIn={() => {
-        setPressedRelationship(item);
-        if (!selectionMode) { // Enter in selectionMode after a long press and add current
-        
-          setTimeout(() => {
-            console.log("TIMEOUT END - hasScrolled: ", hasScrolledRef.current);
-            if (!hasScrolledRef.current && pressedRelationship?.id === item.id) {
-              setSelectionMode(true);
-              setSelectedRelationships(new Set([item]));
-              setFirstLongPressedRelationship(item);
-            }
-          }, 1000);
-        }
-
-      }}
->
-      <View style={selectedRelationships.has(item) ? styles.cardMarkedForDeletion : styles.card}>     
-        <View style={styles.headerRow}>
-          <Text style={styles.name}>{item.name} </Text>
-          <View style={styles.scoreBadge}>
-            <Text style={styles.scoreText}>⭐ {item.score}/10</Text>
-          </View>
-        </View>
-        
-        <View style={styles.footerRow}>
-          <Text style={styles.typeTag}>{item.type.toUpperCase()}</Text>
-        </View>
-      </View>
-    </Pressable>
-  );
 
   if (loading) {
     return (
@@ -170,20 +98,15 @@ export default function RelationshipListPage() {
           <Text style={styles.emptySubText}>Add a new relationship!</Text>
         </View>
       ) : (
-        <FlatList
-          data={relationships}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={renderItem}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-          onScrollBeginDrag={() => {
-            console.log("Scroll start");
-            setHasScrolled(true);
-          }}
-          onScrollEndDrag={() => {
-            console.log("Scroll end");
-            setHasScrolled(false);
-          }}
+        <SelectableRelationshipList
+          items={relationships}
+          selectionMode={selectionMode}
+          onItemPress={(item) => navigation.navigate('ListActions', {
+            relationshipId: item.id,
+            relationshipName: item.name,
+          })}
+          onSelectionModeChange={setSelectionMode}
+          onSelectionChange={handleSelectionChange}
         />
       )}
     </View>
