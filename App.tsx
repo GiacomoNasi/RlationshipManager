@@ -1,6 +1,6 @@
 import {createStaticNavigation} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import ListRelationshipsPage from './pages/ListRelationshipsPage';
+import ListRelationshipsPage from './pages/relationships/ListRelationshipsPage';
 import { openDatabaseSync } from 'expo-sqlite';
 
 import React, { useEffect, useState } from 'react';
@@ -11,9 +11,9 @@ import migrations from './drizzle/migrations';
 import * as schema from './persistence/schema';
 
 // Importa le tue pagine (verifica che i percorsi corrispondano alla struttura delle tue cartelle)
-import AddRelationshipPage from './pages/AddRelationship';
-import ListActionsPage from './pages/ListActions';
-import AddActionPage from './pages/AddAction';
+import AddRelationshipPage from './pages/relationships/AddRelationship';
+import ListActionsPage from './pages/actions/ListActions';
+import AddActionPage from './pages/actions/AddAction';
 import {StaticParamList} from '@react-navigation/native';
 
 

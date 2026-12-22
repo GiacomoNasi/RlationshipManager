@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StatusBar, Text, View } from 'react-native';
 import { StaticScreenProps, useFocusEffect, useNavigation } from '@react-navigation/native';
-import { action } from '../persistence/schema';
-import { getActionsByRelationship } from '../services/relationship_service';
-import { relationshipStyles as styles } from './relationshipStyles';
+import { action } from '../../persistence/schema';
+import { getActionsByRelationship } from '../../services/relationship_service';
+import { relationshipStyles as styles } from '../relationshipStyles';
 
 type Action = typeof action.$inferSelect;
 

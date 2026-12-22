@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Text, View, TextInput, TouchableOpacity, ScrollView, StatusBar } from "react-native";
-import { addRelationship } from "../services/relationship_service";
+import { addRelationship } from "../../services/relationship_service";
 import { useNavigation } from "@react-navigation/native";
-import { relationshipStyles as styles } from "./relationshipStyles";
+import { relationshipStyles as styles } from "../relationshipStyles";
 
 enum RelationshipType {
     FRIEND = "friend",

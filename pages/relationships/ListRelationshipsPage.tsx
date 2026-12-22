@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Text, View, FlatList, StatusBar, Button, Pressable } from 'react-native';
-import { relationship } from '../persistence/schema';
-import { deleteRelationship, getRelationships } from '../services/relationship_service';
+import { relationship } from '../../persistence/schema';
+import { deleteRelationship, getRelationships } from '../../services/relationship_service';
 import { useNavigation } from '@react-navigation/native';
-import { relationshipStyles as styles } from './relationshipStyles';
+import { relationshipStyles as styles } from '../relationshipStyles';
 
 // Estrae automaticamente il tipo TypeScript dalla tabella Drizzle
 type Relationship = typeof relationship.$inferSelect;
