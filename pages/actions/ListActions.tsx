@@ -1,10 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Pressable, StatusBar, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  Button,
+  LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  Text,
+  View,
+} from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { StaticScreenProps, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { action } from '../../persistence/schema';
-import { deleteAction, getActionsByRelationship } from '../../services/relationship_service';
+import { deleteAction, getActionsByRelationship } from '../../services/actionService';
+import { performAction } from '../../services/actionPerformanceService';
 import { relationshipStyles as styles } from '../relationshipStyles';
 import { SelectableActionList } from '../../components/SelectableCardList';
+import ListActionPerformances from './ListActionPerformances';
 
 type Action = typeof action.$inferSelect;
 
@@ -20,8 +32,23 @@ export default function ListActionsPage({
   const [loading, setLoading] = useState(true);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedActions, setSelectedActions] = useState<Set<Action>>(new Set());
+  const [activeTab, setActiveTab] = useState<0 | 1>(0);
+  const [tabWidth, setTabWidth] = useState(0);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const swipeRef = useRef<ScrollViewInstance>(null);
   const navigation = useNavigation();
   const { relationshipId, relationshipName } = route.params;
+
+  const switchTab = useCallback((tab: 0 | 1) => {
+    setActiveTab(tab);
+    if (tabWidth > 0) {
+      swipeRef.current?.scrollTo({ x: tab * tabWidth, animated: true });
+    }
+  }, [tabWidth]);
+
+  const handleTabLayout = useCallback((event: LayoutChangeEvent) => {
+    setTabWidth(event.nativeEvent.layout.width);
+  }, []);
 
   const fetchActions = useCallback(async () => {
     setLoading(true);
@@ -34,6 +61,29 @@ export default function ListActionsPage({
       setLoading(false);
     }
   }, [relationshipId]);
+
+  const handlePerformAction = useCallback((item: Action) => {
+    Alert.alert(
+      'Perform action?',
+      `Have you completed "${item.name}"? This will add ${item.reward} points.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Confirm',
+          onPress: async () => {
+            try {
+              await performAction(item.id);
+              await fetchActions();
+              setHistoryRefreshKey((key) => key + 1);
+            } catch (error) {
+              console.error('Failed to perform action:', error);
+              Alert.alert('Unable to perform action', 'Please try again.');
+            }
+          },
+        },
+      ],
+    );
+  }, [fetchActions]);
 
   useEffect(() => {
     fetchActions();
@@ -63,51 +113,99 @@ export default function ListActionsPage({
       <StatusBar barStyle="dark-content" />
       <Text style={styles.screenTitle}>{relationshipName}</Text>
 
-      {selectionMode ? (
-        <View style={styles.selectionActions}>
-          <Button title="Exit selection mode" onPress={() => setSelectionMode(false)} />
-          <Pressable
-            accessibilityRole="button"
-            style={styles.deleteButton}
-            onPress={async () => {
-              await Promise.all(Array.from(selectedActions).map((item) => deleteAction(item.id)));
-              setSelectionMode(false);
-              fetchActions();
-            }}
-          >
-            <Text style={styles.deleteButtonText}>
-              Delete selected ({selectedActions.size})
-            </Text>
-          </Pressable>
-        </View>
-      ) : (
+      <View style={styles.tabHeader}>
         <Pressable
-          accessibilityRole="button"
-          style={styles.addButton}
-          onPress={() => navigation.navigate('AddAction', {
-            relationshipId,
-            relationshipName,
-          })}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 0 }}
+          style={[styles.tabButton, activeTab === 0 && styles.tabButtonActive]}
+          onPress={() => switchTab(0)}
         >
-          <Text style={styles.addButtonIcon}>+</Text>
-          <Text style={styles.addButtonText}>Add Action</Text>
-          <Text style={styles.addButtonArrow}>›</Text>
+          <Text style={[styles.tabButtonText, activeTab === 0 && styles.tabButtonTextActive]}>
+            Actions
+          </Text>
         </Pressable>
-      )}
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: activeTab === 1 }}
+          style={[styles.tabButton, activeTab === 1 && styles.tabButtonActive]}
+          onPress={() => switchTab(1)}
+        >
+          <Text style={[styles.tabButtonText, activeTab === 1 && styles.tabButtonTextActive]}>
+            History
+          </Text>
+        </Pressable>
+      </View>
 
-      {actions.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>No actions found.</Text>
-          <Text style={styles.emptySubText}>Add a new action!</Text>
+      <ScrollView
+        ref={swipeRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onLayout={handleTabLayout}
+        onMomentumScrollEnd={(event) => {
+          if (tabWidth > 0) {
+            setActiveTab(event.nativeEvent.contentOffset.x >= tabWidth / 2 ? 1 : 0);
+          }
+        }}
+        style={{ flex: 1 }}
+      >
+        <View style={[styles.tabPage, tabWidth > 0 ? { width: tabWidth } : null]}>
+          {selectionMode ? (
+            <View style={styles.selectionActions}>
+              <Button title="Exit selection mode" onPress={() => setSelectionMode(false)} />
+              <Pressable
+                accessibilityRole="button"
+                style={styles.deleteButton}
+                onPress={async () => {
+                  await Promise.all(Array.from(selectedActions).map((item) => deleteAction(item.id)));
+                  setSelectionMode(false);
+                  fetchActions();
+                }}
+              >
+                <Text style={styles.deleteButtonText}>
+                  Delete selected ({selectedActions.size})
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              style={styles.addButton}
+              onPress={() => navigation.navigate('AddAction', {
+                relationshipId,
+                relationshipName,
+              })}
+            >
+              <Text style={styles.addButtonIcon}>+</Text>
+              <Text style={styles.addButtonText}>Add Action</Text>
+              <Text style={styles.addButtonArrow}>›</Text>
+            </Pressable>
+          )}
+
+          {actions.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No actions found.</Text>
+              <Text style={styles.emptySubText}>Add a new action!</Text>
+            </View>
+          ) : (
+            <SelectableActionList
+              items={actions}
+              selectionMode={selectionMode}
+              onSelectionModeChange={setSelectionMode}
+              onSelectionChange={handleSelectionChange}
+              onItemPress={handlePerformAction}
+            />
+          )}
         </View>
-      ) : (
-        <SelectableActionList
-          items={actions}
-          selectionMode={selectionMode}
-          onSelectionModeChange={setSelectionMode}
-          onSelectionChange={handleSelectionChange}
-        />
-      )}
+
+        <View style={[styles.tabPage, tabWidth > 0 ? { width: tabWidth } : null]}>
+          <ListActionPerformances
+            relationshipId={relationshipId}
+            relationshipName={relationshipName}
+            refreshKey={historyRefreshKey}
+          />
+        </View>
+      </ScrollView>
     </View>
   );
 }
