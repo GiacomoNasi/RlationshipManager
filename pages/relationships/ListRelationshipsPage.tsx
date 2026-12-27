@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View, StatusBar, Button, Pressable } from 'react-native';
 import { relationship } from '../../persistence/schema';
 import { deleteRelationship, getRelationships } from '../../services/relationship_service';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { relationshipStyles as styles } from '../relationshipStyles';
 import { SelectableRelationshipList } from '../../components/SelectableCardList';
 
@@ -20,7 +20,7 @@ export default function RelationshipListPage() {
 
 
   // Funzione per recuperare i dati dal database
-  const fetchRelationships = async () => {
+  const fetchRelationships = useCallback(async () => {
     try {
       const data = await getRelationships(); // Assicurati di avere una funzione getRelationships() nel tuo servizio
       setRelationships(data);
@@ -29,12 +29,13 @@ export default function RelationshipListPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  // Carica i dati all'avvio della schermata
-  useEffect(() => {
-    fetchRelationships();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+    fetchRelationships();
+    }, [fetchRelationships]),
+  );
 
   const handleSelectionChange = useCallback(
     (items: Relationship[]) => setSelectedRelationships(new Set(items)),

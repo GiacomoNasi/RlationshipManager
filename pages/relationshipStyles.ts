@@ -146,6 +146,73 @@ export const relationshipStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  actionPerformHint: {
+    marginLeft: 'auto',
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#34C759',
+  },
+  tabHeader: {
+    flexDirection: 'row',
+    backgroundColor: '#e5e7eb',
+    borderRadius: 10,
+    padding: 4,
+    marginBottom: 12,
+  },
+  tabButton: {
+    flex: 1,
+    minHeight: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 8,
+  },
+  tabButtonActive: {
+    backgroundColor: '#ffffff',
+  },
+  tabButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6b7280',
+  },
+  tabButtonTextActive: {
+    color: '#007AFF',
+  },
+  tabPage: {
+    flex: 1,
+  },
+  historyCard: {
+    backgroundColor: '#ffffff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  historyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  historyActionName: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1a1a1a',
+    marginRight: 8,
+  },
+  historyDeltaPositive: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#1f8f43',
+  },
+  historyDeltaNegative: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#D92D20',
+  },
+  historyMeta: {
+    fontSize: 12,
+    color: '#6b7280',
+  },
   typeTag: {
     fontSize: 11,
     fontWeight: '700',

@@ -207,6 +207,9 @@ export function SelectableActionList({
                 ? item.expirationDate.toLocaleDateString()
                 : 'No expiration date'}
             </Text>
+            {!isSelected ? (
+              <Text style={styles.actionPerformHint}>Tap to perform</Text>
+            ) : null}
           </View>
         </View>
       )}
