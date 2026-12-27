@@ -213,6 +213,57 @@ export const relationshipStyles = StyleSheet.create({
     fontSize: 12,
     color: '#6b7280',
   },
+  scoreChartCard: {
+    backgroundColor: '#ffffff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  scoreChartTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1a1a1a',
+    marginBottom: 8,
+  },
+  scoreChartPlot: {
+    height: 176,
+    position: 'relative',
+    overflow: 'visible',
+  },
+  scoreChartAxisLabel: {
+    position: 'absolute',
+    left: 0,
+    width: 28,
+    textAlign: 'right',
+    fontSize: 10,
+    color: '#6b7280',
+  },
+  scoreChartGridLine: {
+    position: 'absolute',
+    height: 1,
+    backgroundColor: '#e5e7eb',
+  },
+  scoreChartSegment: {
+    position: 'absolute',
+    height: 2,
+    backgroundColor: '#007AFF',
+  },
+  scoreChartPoint: {
+    position: 'absolute',
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#007AFF',
+  },
+  scoreChartFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  scoreChartDate: {
+    fontSize: 11,
+    color: '#6b7280',
+  },
   typeTag: {
     fontSize: 11,
     fontWeight: '700',

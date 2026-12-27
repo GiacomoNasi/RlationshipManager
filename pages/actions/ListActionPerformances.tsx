@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { actionPerformance } from '../../persistence/schema';
 import { getActionPerformancesByRelationship } from '../../services/actionPerformanceService';
 import { relationshipStyles as styles } from '../relationshipStyles';
+import ScoreHistoryChart from '../../components/ScoreHistoryChart';
 
 type ActionPerformance = typeof actionPerformance.$inferSelect;
 
@@ -62,6 +63,7 @@ export default function ListActionPerformances({
     <FlatList
       data={performances}
       keyExtractor={(item) => String(item.id)}
+      ListHeaderComponent={<ScoreHistoryChart performances={performances} />}
       contentContainerStyle={styles.listContainer}
       showsVerticalScrollIndicator={false}
       renderItem={({ item }) => {
