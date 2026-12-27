@@ -2,7 +2,7 @@ import { count, desc, eq } from "drizzle-orm";
 import { db } from "../App";
 import { action, actionPerformance, relationship } from "../persistence/schema";
 
-const MAX_RELATIONSHIP_SCORE = 10;
+export const MAX_RELATIONSHIP_SCORE = 100;
 
 function clampRelationshipScore(score: number) {
   return Math.max(0, Math.min(MAX_RELATIONSHIP_SCORE, score));
