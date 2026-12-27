@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { StaticScreenProps, useNavigation } from '@react-navigation/native';
-import { addAction } from '../../services/relationship_service';
+import { addAction } from '../../services/actionService';
 import { relationshipStyles as styles } from '../relationshipStyles';
 
 type AddActionParams = {

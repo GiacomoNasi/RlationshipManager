@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { actionPerformance } from '../../persistence/schema';
-import { getActionPerformancesByRelationship } from '../../services/relationship_service';
+import { getActionPerformancesByRelationship } from '../../services/actionPerformanceService';
 import { relationshipStyles as styles } from '../relationshipStyles';
 
 type ActionPerformance = typeof actionPerformance.$inferSelect;

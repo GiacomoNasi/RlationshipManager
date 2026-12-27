@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { action, relationship } from '../persistence/schema';
 import { relationshipStyles as styles } from '../pages/relationshipStyles';
-import { MAX_RELATIONSHIP_SCORE } from '../services/relationship_service';
+import { MAX_RELATIONSHIP_SCORE } from '../services/relationshipService';
 
 type Relationship = typeof relationship.$inferSelect;
 type Action = typeof action.$inferSelect;

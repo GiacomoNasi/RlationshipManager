@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View, StatusBar, Button, Pressable } from 'react-native';
 import { relationship } from '../../persistence/schema';
-import { deleteRelationship, getRelationships } from '../../services/relationship_service';
+import { deleteRelationship, getRelationships } from '../../services/relationshipService';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { relationshipStyles as styles } from '../relationshipStyles';
 import { SelectableRelationshipList } from '../../components/SelectableCardList';

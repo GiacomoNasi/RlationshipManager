@@ -12,11 +12,8 @@ import {
 import type { ScrollViewInstance } from 'react-native';
 import { StaticScreenProps, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { action } from '../../persistence/schema';
-import {
-  deleteAction,
-  getActionsByRelationship,
-  performAction,
-} from '../../services/relationship_service';
+import { deleteAction, getActionsByRelationship } from '../../services/actionService';
+import { performAction } from '../../services/actionPerformanceService';
 import { relationshipStyles as styles } from '../relationshipStyles';
 import { SelectableActionList } from '../../components/SelectableCardList';
 import ListActionPerformances from './ListActionPerformances';
