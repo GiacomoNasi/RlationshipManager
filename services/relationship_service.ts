@@ -2,6 +2,12 @@ import { count, desc, eq } from "drizzle-orm";
 import { db } from "../App";
 import { action, actionPerformance, relationship } from "../persistence/schema";
 
+const MAX_RELATIONSHIP_SCORE = 10;
+
+function clampRelationshipScore(score: number) {
+  return Math.max(0, Math.min(MAX_RELATIONSHIP_SCORE, score));
+}
+
 function readEntities<T>(operation: string, read: () => T[]) {
   try {
     const entities = read();
@@ -28,7 +34,11 @@ function changeEntities<T>(operation: string, verb: string, change: () => T) {
 
 export function addRelationship(name: string, type: string, score: number) {
   return changeEntities("addRelationship", "created", () =>
-    db.insert(relationship).values({ name, type, score }).run(),
+    db.insert(relationship).values({
+      name,
+      type,
+      score: clampRelationshipScore(score),
+    }).run(),
   );
 }
 
@@ -94,7 +104,7 @@ export function performAction(actionId: number) {
       }
 
       const scoreBefore = selectedRelationship.score;
-      const scoreAfter = Math.max(0, Math.min(100, scoreBefore + selectedAction.reward));
+      const scoreAfter = clampRelationshipScore(scoreBefore + selectedAction.reward);
 
       tx.update(relationship)
         .set({ score: scoreAfter })
