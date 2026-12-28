@@ -1,5 +1,12 @@
 {
   "plugins": [
-    "expo-sqlite"
+    "expo-sqlite",
+    "expo-background-task",
+    [
+      "expo-notifications",
+      {
+        "enableRemoteNotifications": false
+      }
+    ]
   ]
 }
