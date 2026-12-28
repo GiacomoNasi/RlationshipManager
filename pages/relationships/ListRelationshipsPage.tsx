@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Text, View, StatusBar, Button, Pressable } from 'react-native';
+import { Alert, AppState, Text, View, StatusBar, Button, Pressable } from 'react-native';
 import { relationship } from '../../persistence/schema';
 import { deleteRelationship, getRelationships } from '../../services/relationshipService';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { relationshipStyles as styles } from '../relationshipStyles';
 import { SelectableRelationshipList } from '../../components/SelectableCardList';
+import { refreshDailyReminder } from '../../services/dailyReminderService';
 
 // Estrae automaticamente il tipo TypeScript dalla tabella Drizzle
 type Relationship = typeof relationship.$inferSelect;
@@ -37,6 +38,16 @@ export default function RelationshipListPage() {
     }, [fetchRelationships]),
   );
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+    if (state === 'active') {
+      fetchRelationships();
+    }
+    });
+
+    return () => subscription.remove();
+  }, [fetchRelationships]);
+
   const handleSelectionChange = useCallback(
     (items: Relationship[]) => setSelectedRelationships(new Set(items)),
     [],
@@ -68,12 +79,22 @@ export default function RelationshipListPage() {
           <Pressable
             accessibilityRole="button"
             style={styles.deleteButton}
-            onPress={() => {
-              selectedRelationships.forEach(async (relationship) => {
-                await deleteRelationship(relationship.id);
-              });
-              setSelectionMode(false);
-              fetchRelationships();
+            onPress={async () => {
+              try {
+                await Promise.all(
+                  Array.from(selectedRelationships).map((relationship) =>
+                    deleteRelationship(relationship.id),
+                  ),
+                );
+                void refreshDailyReminder().catch((error) => {
+                  console.error('Failed to refresh the daily reminder:', error);
+                });
+                setSelectionMode(false);
+                await fetchRelationships();
+              } catch (error) {
+                console.error('Failed to delete selected relationships:', error);
+                Alert.alert('Unable to delete relationships', 'Please try again.');
+              }
             }}
           >
             <Text style={styles.deleteButtonText}>

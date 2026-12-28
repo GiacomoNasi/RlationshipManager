@@ -19,11 +19,11 @@ Il punteggio:
 
 L'applicazione deve aiutare l'utente a capire immediatamente come stanno andando le proprie relazioni, quali azioni ha compiuto recentemente e quali azioni può intraprendere.
 
-L'app deve essere utilizzabile per diverse tipologie di relazioni personali, tra cui:
-- partner;
-- amici stretti;
-- conoscenti;
-- altre tipologie configurabili.
+L'app deve supportare le seguenti tipologie di relazione:
+- acquaintance (conoscente);
+- friend;
+- family;
+- lover.
 
 ---
 
@@ -37,13 +37,12 @@ Ogni relazione deve avere:
 - una tipologia;
 - un punteggio;
 - una piantina che rappresenta visivamente il suo stato;
-- un tasso di decadimento configurabile;
+- un tasso di decadimento determinato dalla tipologia;
 - un insieme di azioni associate;
 - uno storico delle azioni e delle variazioni di punteggio;
 - un grafico dell'andamento del punteggio.
 
-Le impostazioni di una relazione devono essere indipendenti da quelle delle altre relazioni.
-L'utente deve poter modificare le impostazioni di ciascuna relazione.
+Il decadimento dipende dalla tipologia selezionata e non è configurabile per singola relazione in questa versione.
 
 ### 2.2 Punteggio iniziale
 Il punteggio iniziale predefinito di una nuova relazione è 70/100.
@@ -63,7 +62,7 @@ Il sistema deve garantire che nessuna operazione porti il punteggio al di sotto 
 ### 3.1 Regole generali
 Il punteggio rappresenta simbolicamente lo stato della relazione.
 Può variare per due motivi:
-1. **Decadimento temporale:** il punteggio diminuisce secondo un tasso configurato.
+1. **Decadimento temporale:** il punteggio diminuisce secondo la pendenza associata alla tipologia.
 2. **Azioni:** il punteggio aumenta o diminuisce in seguito al completamento di azioni o all'applicazione di eventuali malus.
 
 Ogni variazione deve essere registrata in modo da consentire la ricostruzione dell'andamento del punteggio.
@@ -79,40 +78,26 @@ Di conseguenza:
 - Il completamento di un'azione non azzera il conteggio del tempo.
 - L'apertura dell'app non deve riavviare il decadimento.
 - Il decadimento continua anche quando l'applicazione non viene utilizzata.
-- Ogni relazione può avere un proprio tasso di decadimento.
+- Il tasso di decadimento è determinato dalla tipologia della relazione.
 
 Se il punteggio raggiunge 0, rimane a 0 finché nuove azioni non lo aumentano.
 Non sono previste conseguenze aggiuntive per una relazione che rimane a 0 per molto tempo.
 
 ### 3.3 Configurazione del decadimento
-Il modello deve essere flessibile e consentire di configurare:
-- quanti punti vengono persi;
-- ogni quanto tempo vengono persi;
-- la granularità dell'intervallo temporale.
+Per questa versione il decadimento è lineare nel tempo e la pendenza dipende dalla tipologia:
 
-Esempi di configurazione:
+| Tipologia | Perdita |
+| :--- | ---: |
+| acquaintance | 1 punto ogni 24 ore |
+| friend | 2 punti ogni 24 ore |
+| family | 4 punti ogni 24 ore |
+| lover | 6 punti ogni 24 ore |
 
-| Punti persi | Intervallo |
-| :--- | :--- |
-| 2 | 24 ore |
-| 1 | 12 ore |
-| 0,5 | 6 ore |
+Il punteggio memorizzato resta intero. Le frazioni di perdita maturate tra due aggiornamenti vengono conservate attraverso il riferimento temporale del decadimento e applicate quando raggiungono un punto intero; così un aggiornamento frequente non azzera le frazioni accumulate.
+Il riferimento temporale non viene azzerato dal completamento di un'azione. Quando il punteggio raggiunge 0, resta a 0 senza accumulare penalità aggiuntive; il decadimento riprende a maturare dal tempo successivo quando un'azione aumenta il punteggio.
 
-Il modello matematico deve supportare il decadimento proporzionale al tempo e consentire anche una modalità a scatti.
-Per la prima versione si utilizza il decadimento a scatti.
-Per esempio, con una perdita di 2 punti ogni 24 ore, il sistema applica 2 punti di perdita quando matura l'intervallo di 24 ore.
-Il sistema non deve applicare una perdita proporzionale durante ogni singola ora in questa configurazione.
-La modalità a scatti deve essere considerata un caso particolare del modello generale, non un sistema separato.
-L'architettura deve permettere in futuro di configurare intervalli più brevi, anche di pochi minuti.
-
-### 3.4 Esempi indicativi per tipologia di relazione
-Come riferimento iniziale per calibrare le impostazioni:
-- **Partner:** un gesto significativo circa una volta al mese.
-- **Amico stretto:** un gesto significativo circa ogni due mesi.
-- **Conoscente:** un gesto significativo circa ogni sei mesi.
-
-Questi valori sono indicativi e non costituiscono regole rigide.
-Il tasso di decadimento effettivo deve poter essere configurato dall'utente per ogni relazione.
+### 3.4 Tipologie
+I valori canonici sono centralizzati nell'enum `RelationshipType` nel codice. Il database continua a memorizzare la tipologia come testo. Le tipologie legacy `other` e `colleague` vengono convertite in `acquaintance`.
 
 ### 3.5 Formula del punteggio
 Il sistema deve calcolare il punteggio applicando le variazioni maturate dall'ultimo evento contabilizzato.
@@ -122,17 +107,7 @@ $$\text{Nuovo punteggio} = \text{punteggio precedente} + \text{variazioni positi
 
 Il risultato deve essere limitato all'intervallo 0–100.
 
-Per la modalità a scatti, il decadimento si calcola in funzione del numero di intervalli completi maturati.
-Esempio:
-- Punteggio iniziale: 70.
-- Decadimento: 2 punti ogni 24 ore.
-- Tempo trascorso: 48 ore.
-- Nessuna altra variazione.
-
-Risultato:
-$$70 - (2 \times 2) = 66$$
-
-Il sistema deve tenere traccia del tempo e degli intervalli già contabilizzati per evitare di applicare due volte la stessa perdita.
+Il sistema deve tenere traccia del tempo e delle frazioni di decadimento già contabilizzate per evitare perdite duplicate o frazioni perse.
 Il completamento di un'azione non deve modificare il riferimento temporale del decadimento.
 
 ### 3.6 Aggiornamento del punteggio
@@ -140,9 +115,9 @@ Il punteggio deve essere ricalcolato:
 1. Quando l'utente apre l'applicazione.
 2. Immediatamente prima di comporre e inviare la notifica giornaliera.
 
-Il calcolo deve recuperare tutte le variazioni maturate dall'ultimo aggiornamento contabilizzato.
+Il calcolo deve applicare la perdita lineare maturata dall'ultimo aggiornamento contabilizzato.
 L'apertura dell'applicazione non deve essere necessaria per mantenere matematicamente corretto il punteggio.
-Non è necessario aggiornare materialmente il database ogni minuto: è sufficiente che il sistema possa calcolare il valore corretto in funzione del tempo trascorso e degli eventi registrati.
+Non è necessario aggiornare materialmente il database ogni minuto: il riferimento temporale persistito consente di calcolare correttamente il valore in funzione del tempo trascorso e degli eventi registrati.
 
 ---
 
@@ -369,7 +344,7 @@ Le notifiche devono ricordare all'utente lo stato complessivo delle relazioni e 
 I requisiti concordati sono:
 - Una notifica riepilogativa al giorno.
 - Orario predefinito: 18:00.
-- Possibilità per l'utente di modificare l'orario.
+- Orario fisso alle 18:00 in questa versione; la personalizzazione è rinviata.
 - Invio previsto tutti i giorni, compresi sabato e domenica.
 - Utilizzo del fuso orario locale.
 - Gestione corretta del passaggio tra ora solare e ora legale.
@@ -378,25 +353,19 @@ La notifica deve mantenere l'orario programmato indipendentemente dagli aggiorna
 L'apertura dell'applicazione non deve spostare l'orario della notifica.
 
 ### 7.2 Aggiornamento prima dell'invio
-Immediatamente prima di comporre e inviare la notifica, il sistema deve aggiornare i punteggi di tutte le relazioni interessate.
-La notifica deve quindi riflettere lo stato aggiornato delle relazioni.
-L'aggiornamento deve avvenire prima della selezione delle relazioni da mostrare e prima della composizione del contenuto.
+Prima di comporre la notifica, il sistema aggiorna i punteggi di tutte le relazioni. Se il task viene eseguito prima delle 18:00, programma una notifica locale per le 18:00 e ne calcola i punteggi previsti per quell'orario. Se il task viene eseguito dopo le 18:00, invia la notifica immediatamente. Quando l'app è aperta o i dati cambiano, la notifica ancora in attesa viene aggiornata.
+L'esecuzione del task in background è gestita dal sistema operativo e può essere ritardata; l'app non accumula notifiche dei giorni precedenti.
 
 ### 7.3 Contenuto della notifica
-La notifica deve fornire un riepilogo dello stato delle relazioni.
-Non deve essere esclusivamente punitiva: deve evidenziare sia le relazioni che stanno andando bene sia quelle che richiedono maggiore attenzione.
-Il contenuto deve essere sintetico, leggibile e utile.
+La notifica deve riportare il nome e il punteggio delle relazioni selezionate. In questa versione non elenca le singole azioni. Se non esistono relazioni, invita l'utente ad aprire l'app e aggiungerne una. Deve essere sintetica, leggibile e utile.
 
 ### 7.4 Quando tutte le relazioni possono essere mostrate
 Se tutte le relazioni possono entrare nella notifica, devono essere mostrate tutte.
 L'ordinamento preferito è dal punteggio più alto al più basso.
 
 ### 7.5 Quando ci sono troppe relazioni
-Se non è possibile mostrare tutte le relazioni:
-- mostrare le prime due per punteggio;
-- mostrare le ultime due per punteggio;
-- evitare duplicati se una relazione compare in entrambe le selezioni;
-- indicare quante relazioni sono state omesse, per esempio «E altre 3 relazioni».
+Se ci sono più di quattro relazioni, mostrare le quattro con il punteggio più basso, dalla peggiore alla migliore.
+Indicare quante relazioni sono state omesse, per esempio «E altre 3 relazioni».
 
 Toccando la notifica, l'utente deve poter aprire l'applicazione e consultare il riepilogo completo.
 
@@ -411,6 +380,7 @@ Il criterio deve essere deterministico, in modo da prodruire risultati coerenti 
 ### 7.7 Dispositivo spento o non raggiungibile
 L'obiettivo è mantenere stabile l'orario programmato ed evitare l'accumulo di notifiche arretrate.
 Se il dispositivo è spento all'orario previsto, non è possibile mostrare la notifica in quel momento.
+Se il task viene eseguito dopo le 18 nello stesso giorno, la notifica viene inviata immediatamente; i giorni precedenti non vengono recuperati.
 Alla riaccensione, il sistema non deve inviare in massa tutte le notifiche perse.
 Il comportamento effettivo deve rispettare le possibilità e i limiti del sistema operativo scelto.
 
@@ -426,7 +396,7 @@ L'interazione fra eventuali preferenze di notifica per singola relazione e notif
 ## 8. Aggiornamento automatico e persistenza
 
 Il punteggio deve essere corretto anche quando l'utente non apre l'applicazione per diversi giorni.
-Il sistema non deve dipendere dall'esecuzione continua dell'app in background per mantenere corretto il valore del punteggio.
+Il sistema non deve dipendere dall'esecuzione continua dell'app in background per mantenere corretto il valore del punteggio: il decadimento si ricava dal tempo trascorso e dal riferimento persistito.
 
 Gli aggiornamenti obbligatori sono:
 - all'apertura dell'app;
@@ -450,10 +420,10 @@ La scelta del database, dell'eventuale sincronizzazione cloud e della tecnologia
 L'implementazione deve rispettare i seguenti principi:
 1. La logica del punteggio deve essere separata dall'interfaccia grafica.
 2. Il decadimento deve essere indipendente dalle azioni e dall'apertura dell'app.
-3. Ogni relazione deve avere configurazioni indipendenti.
+3. I dati e lo storico di ogni relazione devono restare indipendenti; la pendenza del decadimento è determinata dalla tipologia.
 4. Ogni azione deve avere regole indipendenti.
-5. Il modello temporale deve supportare intervalli configurabili.
-6. Il decadimento a scatti deve essere implementabile come caso particolare del modello generale.
+5. Il decadimento lineare deve basarsi sul tempo trascorso e sulla tipologia.
+6. Le pendenze di decadimento devono essere centralizzate insieme alle tipologie.
 7. La piantina deve essere sostituibile senza modificare la logica funzionale.
 8. Lo storico deve permettere di ricostruire l'andamento del punteggio.
 9. Le modifiche allo storico devono produrre ricalcoli coerenti.
@@ -472,10 +442,12 @@ Questa sezione raccoglie le decisioni prese durante la definizione dei requisiti
 | :--- | :--- |
 | Punteggio iniziale | 70, modificabile |
 | Limiti del punteggio | Da 0 a 100 |
-| Decadimento | Costante nel tempo e indipendente dalle azioni |
+| Decadimento | Lineare nel tempo, indipendente dalle azioni e determinato dal tipo |
 | Interruzione del decadimento | Non consentita |
-| Modalità iniziale | A scatti |
-| Flessibilità temporale | Il modello deve supportare intervalli configurabili |
+| Pendenze decadimento | acquaintance 1, friend 2, family 4, lover 6 punti al giorno |
+| Tipi relazione | acquaintance, friend, family, lover; enum centrale e colonna DB testuale |
+| Decadimento dati esistenti | Inizia dalla migrazione, senza perdite retroattive |
+| Punteggio memorizzato | Intero; conserva il tempo frazionario maturato |
 | Aggiornamento punteggio | All'apertura dell'app e prima della notifica |
 | Punteggio a zero | Rimane a zero senza penalità aggiuntive |
 | Stato triste | Da 0 a 59 |
@@ -486,10 +458,13 @@ Questa sezione raccoglie le decisioni prese durante la definizione dei requisiti
 | Grafico | Si aggiorna dopo le correzioni |
 | Malus per scadenza | Applicato durante il ricalcolo, senza doppi addebiti |
 | Modifica della scadenza | Ricalcolo degli effetti interessati, senza duplicazioni |
-| Notifica giornaliera | Tutti i giorni alle 18, modificabile |
+| Notifica giornaliera | Tutti i giorni alle 18, fissa in questa versione |
 | Aggiornamento prima della notifica | Obbligatorio |
-| Troppe relazioni nella notifica | Prime due e ultime due per punteggio, evitando duplicati |
+| Troppe relazioni nella notifica | Le quattro relazioni con punteggio più basso, dalla peggiore alla migliore |
 | Parità di punteggio nelle notifiche | Scadenza più vicina, altrimenti ordine alfabetico |
+| Contenuto notifica | Nome e punteggio; nessuna azione elencata |
+| Piattaforme | Android e iOS |
+| Persistenza e notifiche | SQLite locale, `expo-background-task` e `expo-notifications`; nessun backend |
 | Azioni completate | Visibili nello storico, non nell'elenco delle azioni da fare |
 | Conferma delle azioni | Sempre richiesta |
 | Ordinamento azioni | Automatico, con priorità alle azioni disponibili |
@@ -532,12 +507,12 @@ Resta da definire l'ordine preciso fra:
 Occorre stabilire se le relazioni possano avere preferenze di notifica individuali e, in caso affermativo, come conciliarle con la notifica riepilogativa giornaliera.
 
 ### 11.6 Piattaforma e tecnologia
-Occorre scegliere:
-- Android, iOS oppure entrambe le piattaforme;
-- linguaggio e framework;
-- database locale o remoto;
-- eventuale sincronizzazione cloud;
-- sistema di pianificazione delle notifiche.
+Per questa versione sono stati scelti:
+- Android e iOS;
+- Expo/React Native e TypeScript;
+- SQLite locale, senza sincronizzazione cloud;
+- `expo-background-task` per il task differibile e `expo-notifications` per notifiche locali;
+- orario fisso alle 18:00; la preferenza modificabile è rinviata.
 
 ### 11.7 Interfaccia grafica
 La GUI deve essere progettata dopo aver consolidato i requisiti funzionali.
@@ -558,7 +533,7 @@ Il flusso funzionale essenziale sarà il seguente.
 1. L'utente crea una relazione.
 2. L'app propone il punteggio iniziale 70/100, modificabile.
 3. L'utente configura la tipologia della relazione.
-4. L'utente imposta il decadimento.
+4. Il tipo della relazione determina la pendenza del decadimento.
 5. L'utente crea le azioni associate alla relazione e ne configura punti, frequenze e scadenze.
 6. L'app mostra l'elenco delle relazioni.
 7. L'utente seleziona una relazione.
@@ -588,6 +563,9 @@ Prima di considerare completata la prima versione, dovranno essere verificati al
 - Aprire l'app non azzera il tempo trascorso.
 - Il sistema applica tutte le perdite maturate senza duplicarle.
 - Una relazione a zero non subisce ulteriori penalità automatiche.
+- Le pendenze sono 1, 2, 4 e 6 punti al giorno per acquaintance, friend, family e lover.
+- Aggiornamenti frequenti conservano la frazione di decadimento finché matura un punto intero.
+- Le relazioni già esistenti iniziano a decadere dalla migrazione, senza perdite retroattive.
 
 ### Piantina
 - Un punteggio di 59 produce lo stato triste.
@@ -617,12 +595,14 @@ Prima di considerare completata la prima versione, dovranno essere verificati al
 - Modificare una scadenza aggiorna gli effetti interessati senza duplicazioni.
 
 ### Notifiche
-- L'orario predefinito è le 18:00.
-- L'utente può modificare l'orario.
+- L'orario è fisso alle 18:00 in questa versione.
 - La notifica è prevista tutti i giorni.
 - I punteggi vengono aggiornati prima della composizione della notifica.
 - A parità di punteggio, viene considerata la scadenza più vicina; in assenza di scadenze rilevanti, si usa l'ordine alfabetico.
+- Se ci sono più di quattro relazioni, la notifica mostra le quattro con punteggio più basso, dalla peggiore alla migliore.
 - Le notifiche perse non vengono accumulate e inviate in massa alla riaccensione del dispositivo.
+- Se il task parte prima delle 18:00, programma la notifica alle 18; se parte dopo le 18 nello stesso giorno, la invia subito.
+- I tipi legacy `other` e `colleague` vengono migrati ad acquaintance; `friend` e `family` restano invariati.
 
 ---
 

@@ -14,6 +14,7 @@ import { StaticScreenProps, useFocusEffect, useNavigation } from '@react-navigat
 import { action } from '../../persistence/schema';
 import { deleteAction, getActionsByRelationship } from '../../services/actionService';
 import { performAction } from '../../services/actionPerformanceService';
+import { refreshDailyReminder } from '../../services/dailyReminderService';
 import { relationshipStyles as styles } from '../relationshipStyles';
 import { SelectableActionList } from '../../components/SelectableCardList';
 import ListActionPerformances from './ListActionPerformances';
@@ -73,6 +74,9 @@ export default function ListActionsPage({
           onPress: async () => {
             try {
               await performAction(item.id);
+              void refreshDailyReminder().catch((error) => {
+                console.error('Failed to refresh the daily reminder:', error);
+              });
               await fetchActions();
               setHistoryRefreshKey((key) => key + 1);
             } catch (error) {
@@ -157,9 +161,17 @@ export default function ListActionsPage({
                 accessibilityRole="button"
                 style={styles.deleteButton}
                 onPress={async () => {
-                  await Promise.all(Array.from(selectedActions).map((item) => deleteAction(item.id)));
-                  setSelectionMode(false);
-                  fetchActions();
+                  try {
+                    await Promise.all(Array.from(selectedActions).map((item) => deleteAction(item.id)));
+                    void refreshDailyReminder().catch((error) => {
+                      console.error('Failed to refresh the daily reminder:', error);
+                    });
+                    setSelectionMode(false);
+                    await fetchActions();
+                  } catch (error) {
+                    console.error('Failed to delete selected actions:', error);
+                    Alert.alert('Unable to delete actions', 'Please try again.');
+                  }
                 }}
               >
                 <Text style={styles.deleteButtonText}>

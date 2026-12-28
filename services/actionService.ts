@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "../App";
+import { db } from "../persistence/database";
 import { action } from "../persistence/schema";
 import { changeEntities, readEntities } from "./serviceHelpers";
 

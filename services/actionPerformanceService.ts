@@ -1,12 +1,25 @@
 import { count, desc, eq } from "drizzle-orm";
-import { db } from "../App";
+import { db } from "../persistence/database";
 import { action, actionPerformance, relationship } from "../persistence/schema";
 import { clampRelationshipScore } from "./relationshipService";
+import { refreshRelationshipScore } from "./scoreDecayService";
 import { changeEntities, readEntities } from "./serviceHelpers";
 
 export function performAction(actionId: number) {
-  return changeEntities("actionPerformanceService", "performAction", "recorded", () =>
-    db.transaction((tx) => {
+  return changeEntities("actionPerformanceService", "performAction", "recorded", () => {
+    const selectedAction = db.select()
+      .from(action)
+      .where(eq(action.id, actionId))
+      .get();
+
+    if (!selectedAction) {
+      throw new Error("Action not found.");
+    }
+
+    const performedAt = new Date();
+    refreshRelationshipScore(selectedAction.relationshipId, performedAt);
+
+    return db.transaction((tx) => {
       const selectedAction = tx.select()
         .from(action)
         .where(eq(action.id, actionId))
@@ -38,13 +51,13 @@ export function performAction(actionId: number) {
         actionId: selectedAction.id,
         actionName: selectedAction.name,
         eventType: "completion",
-        performedAt: new Date(),
+        performedAt,
         scoreBefore,
         scoreDelta: scoreAfter - scoreBefore,
         scoreAfter,
       }).run();
-    }),
-  );
+    });
+  });
 }
 
 export function getActionPerformancesByRelationship(relationshipId: number) {
