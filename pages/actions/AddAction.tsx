@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { StaticScreenProps, useNavigation } from '@react-navigation/native';
 import { addAction } from '../../services/actionService';
-import { refreshDailyReminder } from '../../services/dailyReminderService';
 import { relationshipStyles as styles } from '../relationshipStyles';
 
 type AddActionParams = {
@@ -59,9 +58,6 @@ export default function AddActionPage({
         parsedExpirationDate,
       );
       console.log('[AddAction] Action created successfully.', result);
-      void refreshDailyReminder().catch((error) => {
-        console.error('[AddAction] Failed to refresh the daily reminder.', error);
-      });
       navigation.navigate('ListActions', {
         relationshipId,
         relationshipName,

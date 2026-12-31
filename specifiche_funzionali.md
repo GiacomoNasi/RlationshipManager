@@ -448,7 +448,7 @@ Questa sezione raccoglie le decisioni prese durante la definizione dei requisiti
 | Tipi relazione | acquaintance, friend, family, lover; enum centrale e colonna DB testuale |
 | Decadimento dati esistenti | Inizia dalla migrazione, senza perdite retroattive |
 | Punteggio memorizzato | Intero; conserva il tempo frazionario maturato |
-| Aggiornamento punteggio | All'apertura dell'app e prima della notifica |
+| Aggiornamento punteggio | All'apertura dell'app |
 | Punteggio a zero | Rimane a zero senza penalità aggiuntive |
 | Stato triste | Da 0 a 59 |
 | Stato medio | Da 60 a 79 |
@@ -459,12 +459,9 @@ Questa sezione raccoglie le decisioni prese durante la definizione dei requisiti
 | Malus per scadenza | Applicato durante il ricalcolo, senza doppi addebiti |
 | Modifica della scadenza | Ricalcolo degli effetti interessati, senza duplicazioni |
 | Notifica giornaliera | Tutti i giorni alle 18, fissa in questa versione |
-| Aggiornamento prima della notifica | Obbligatorio |
-| Troppe relazioni nella notifica | Le quattro relazioni con punteggio più basso, dalla peggiore alla migliore |
-| Parità di punteggio nelle notifiche | Scadenza più vicina, altrimenti ordine alfabetico |
-| Contenuto notifica | Nome e punteggio; nessuna azione elencata |
+| Contenuto notifica | Messaggio generico non personalizzato |
 | Piattaforme | Android e iOS |
-| Persistenza e notifiche | SQLite locale, `expo-background-task` e `expo-notifications`; nessun backend |
+| Persistenza e notifiche | SQLite locale ed `expo-notifications`; nessun backend |
 | Azioni completate | Visibili nello storico, non nell'elenco delle azioni da fare |
 | Conferma delle azioni | Sempre richiesta |
 | Ordinamento azioni | Automatico, con priorità alle azioni disponibili |
@@ -511,7 +508,7 @@ Per questa versione sono stati scelti:
 - Android e iOS;
 - Expo/React Native e TypeScript;
 - SQLite locale, senza sincronizzazione cloud;
-- `expo-background-task` per il task differibile e `expo-notifications` per notifiche locali;
+- `expo-notifications` per notifiche locali giornaliere;
 - orario fisso alle 18:00; la preferenza modificabile è rinviata.
 
 ### 11.7 Interfaccia grafica

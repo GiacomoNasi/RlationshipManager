@@ -9,7 +9,6 @@ import {
     StatusBar,
 } from "react-native";
 import { addRelationship } from "../../services/relationshipService";
-import { refreshDailyReminder } from "../../services/dailyReminderService";
 import { useNavigation } from "@react-navigation/native";
 import { relationshipStyles as styles } from "../relationshipStyles";
 import { RELATIONSHIP_TYPES, RelationshipType } from "../../domain/relationshipTypes";
@@ -33,9 +32,6 @@ export default function AddRelationshipPage() {
 
         try {
             await addRelationship(name.trim(), type, parsedScore);
-            void refreshDailyReminder().catch((error) => {
-                console.error("[AddRelationship] Failed to refresh the daily reminder.", error);
-            });
             navigation.navigate('ListRelationships');
         } catch (error) {
             console.error("[AddRelationship] Failed to create relationship.", error);

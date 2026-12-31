@@ -2,13 +2,11 @@ import {createStaticNavigation} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import ListRelationshipsPage from './pages/relationships/ListRelationshipsPage';
 import React, { useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { ensureDatabaseReady } from './persistence/database';
-import {
-  activateDailyReminder,
-  initializeDailyReminder,
-} from './services/dailyReminderTask';
+import { scheduleDailyReminder } from './services/dailyReminderService';
+import { refreshAllRelationshipScores } from './services/scoreDecayService';
 
 // Importa le tue pagine (verifica che i percorsi corrispondano alla struttura delle tue cartelle)
 import AddRelationshipPage from './pages/relationships/AddRelationship';
@@ -104,26 +102,15 @@ export default function App() {
     useEffect(() => {
       if (success) {
         console.log("Migrazione completata con successo!");
-        void initializeDailyReminder().catch((taskError) => {
-          console.error('[DailyReminder] Initialization failed.', taskError);
+        try {
+          refreshAllRelationshipScores();
+        } catch (decayError) {
+          console.error('[ScoreDecay] Startup refresh failed.', decayError);
+        }
+        void scheduleDailyReminder().catch((reminderError) => {
+          console.error('[DailyReminder] Scheduling failed.', reminderError);
         });
       }
-    }, [success]);
-
-    useEffect(() => {
-      if (!success) {
-        return;
-      }
-
-      const subscription = AppState.addEventListener('change', (state) => {
-        if (state === 'active') {
-          void activateDailyReminder().catch((taskError) => {
-            console.error('[DailyReminder] Refresh on app activation failed.', taskError);
-          });
-        }
-      });
-
-      return () => subscription.remove();
     }, [success]);
   
     if (error) {

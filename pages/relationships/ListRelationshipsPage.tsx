@@ -5,7 +5,6 @@ import { deleteRelationship, getRelationships } from '../../services/relationshi
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { relationshipStyles as styles } from '../relationshipStyles';
 import { SelectableRelationshipList } from '../../components/SelectableCardList';
-import { refreshDailyReminder } from '../../services/dailyReminderService';
 
 // Estrae automaticamente il tipo TypeScript dalla tabella Drizzle
 type Relationship = typeof relationship.$inferSelect;
@@ -86,9 +85,6 @@ export default function RelationshipListPage() {
                     deleteRelationship(relationship.id),
                   ),
                 );
-                void refreshDailyReminder().catch((error) => {
-                  console.error('Failed to refresh the daily reminder:', error);
-                });
                 setSelectionMode(false);
                 await fetchRelationships();
               } catch (error) {
