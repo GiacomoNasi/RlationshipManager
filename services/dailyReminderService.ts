@@ -3,8 +3,8 @@ import { SchedulableTriggerInputTypes } from 'expo-notifications';
 const REMINDER_KIND = 'daily-relationship-reminder';
 const REMINDER_HOUR = 18;
 const REMINDER_MINUTE = 0;
-const REMINDER_TITLE = 'Promemoria relazioni';
-const REMINDER_BODY = "È il momento di dedicare attenzione alle tue relazioni. Apri l'app per iniziare.";
+const REMINDER_TITLE = 'Relationship reminder';
+const REMINDER_BODY = 'Someone on your mind? Open the app and show that you care.';
 
 export async function scheduleDailyReminder() {
   const permission = await Notifications.getPermissionsAsync();
