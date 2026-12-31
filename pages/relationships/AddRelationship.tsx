@@ -1,27 +1,42 @@
 import React, { useState } from "react";
-import { Text, View, TextInput, TouchableOpacity, ScrollView, StatusBar } from "react-native";
+import {
+    Alert,
+    Text,
+    View,
+    TextInput,
+    TouchableOpacity,
+    ScrollView,
+    StatusBar,
+} from "react-native";
 import { addRelationship } from "../../services/relationshipService";
 import { useNavigation } from "@react-navigation/native";
 import { relationshipStyles as styles } from "../relationshipStyles";
-
-enum RelationshipType {
-    FRIEND = "friend",
-    FAMILY = "family",
-    COLLEAGUE = "colleague",
-    OTHER = "other"
-}
+import { RELATIONSHIP_TYPES, RelationshipType } from "../../domain/relationshipTypes";
 
 export default function AddRelationshipPage() {
     const [name, setName] = useState('');
-    const [type, setType] = useState<RelationshipType>(RelationshipType.FRIEND);
-    const [score, setScore] = useState('5');
+    const [type, setType] = useState<RelationshipType>(RelationshipType.Friend);
+    const [score, setScore] = useState('70');
     const navigation = useNavigation();
 
     const handleSave = async () => {
-        console.log("Dati inseriti:", { name, type, score: Number(score) });
-        const addResult = await addRelationship(name, type, Number(score));
-        console.log("Inserted id: ", addResult.lastInsertRowId);
-        navigation.navigate('ListRelationships')
+        const parsedScore = Number(score);
+        if (!name.trim()) {
+            Alert.alert("Name required", "Enter a name for this relationship.");
+            return;
+        }
+        if (!Number.isInteger(parsedScore) || parsedScore < 0 || parsedScore > 100) {
+            Alert.alert("Invalid score", "Enter a whole number between 0 and 100.");
+            return;
+        }
+
+        try {
+            await addRelationship(name.trim(), type, parsedScore);
+            navigation.navigate('ListRelationships');
+        } catch (error) {
+            console.error("[AddRelationship] Failed to create relationship.", error);
+            Alert.alert("Unable to save relationship", "Please try again.");
+        }
     };
 
     return (
@@ -44,7 +59,7 @@ export default function AddRelationshipPage() {
                 {/* Relationship type */}
                 <Text style={styles.label}>Tipo di Relazione</Text>
                 <View style={styles.typeContainer}>
-                    {Object.values(RelationshipType).map((t) => (
+                    {RELATIONSHIP_TYPES.map((t) => (
                         <TouchableOpacity
                             key={t}
                             style={[styles.typeButton, type === t && styles.typeButtonActive]}
@@ -59,10 +74,10 @@ export default function AddRelationshipPage() {
                 </View>
 
                 {/* Current score */}
-                <Text style={styles.label}>Current Score (1-10)</Text>
+                <Text style={styles.label}>Current Score (0-100)</Text>
                 <TextInput
                     style={styles.input}
-                    placeholder="5"
+                    placeholder="70"
                     placeholderTextColor="#999"
                     keyboardType="numeric"
                     value={score}

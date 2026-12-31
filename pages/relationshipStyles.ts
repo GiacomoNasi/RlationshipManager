@@ -127,6 +127,10 @@ export const relationshipStyles = StyleSheet.create({
     marginBottom: 8,
   },
   name: {
+    flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
+    marginRight: 8,
     fontSize: 18,
     fontWeight: '600',
     color: '#1a1a1a',

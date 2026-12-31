@@ -1,10 +1,12 @@
 import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
+import type { RelationshipType } from '../domain/relationshipTypes';
 
 export const relationship = sqliteTable('relationship', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
-  type: text('type').notNull(),
+  type: text('type').$type<RelationshipType>().notNull(),
   score: integer('score').notNull(),
+  lastDecayAt: integer('last_decay_at', { mode: 'timestamp' }).notNull(),
 }); 
 
 export const action = sqliteTable('action', {
@@ -36,5 +38,10 @@ export const actionPerformance = sqliteTable('action_performance', {
   performedAtIndex: index('action_performance_performed_at_idx')
     .on(table.performedAt),
 }));
+
+export const appSetting = sqliteTable('app_setting', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+});
 
 

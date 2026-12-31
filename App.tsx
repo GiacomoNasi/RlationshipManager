@@ -1,14 +1,12 @@
 import {createStaticNavigation} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import ListRelationshipsPage from './pages/relationships/ListRelationshipsPage';
-import { openDatabaseSync } from 'expo-sqlite';
-
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, SafeAreaView, StatusBar } from 'react-native';
-import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import migrations from './drizzle/migrations';
-import * as schema from './persistence/schema';
+import { StyleSheet, Text, View } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { ensureDatabaseReady } from './persistence/database';
+import { scheduleDailyReminder } from './services/dailyReminderService';
+import { refreshAllRelationshipScores } from './services/scoreDecayService';
 
 // Importa le tue pagine (verifica che i percorsi corrispondano alla struttura delle tue cartelle)
 import AddRelationshipPage from './pages/relationships/AddRelationship';
@@ -16,10 +14,14 @@ import ListActionsPage from './pages/actions/ListActions';
 import AddActionPage from './pages/actions/AddAction';
 import {StaticParamList} from '@react-navigation/native';
 
-
-const expoDb = openDatabaseSync('my_database.db');
-export const db = drizzle(expoDb, { schema });
-
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
 
 type RootStackParamList = StaticParamList<typeof RootStack>;
 
@@ -67,21 +69,49 @@ const RootStack = createNativeStackNavigator({
 const Navigation = createStaticNavigation(RootStack);
 
 export default function App() {
-
-    const { success, error } = useMigrations(db, migrations);
+    const [migrationState, setMigrationState] = useState<{
+      success: boolean;
+      error: Error | null;
+    }>({ success: false, error: null });
+    const { success, error } = migrationState;
     
     // Stato per gestire la tab attiva ('list' o 'add')
     const [activeTab, setActiveTab] = useState<'list' | 'add'>('list');
   
-    // Gestione sicura dei log tramite useEffect (evita loop infiniti di render)
+    useEffect(() => {
+      let isMounted = true;
+      void ensureDatabaseReady().then(() => {
+        if (isMounted) {
+          setMigrationState({ success: true, error: null });
+        }
+      }).catch((migrationError: unknown) => {
+        if (isMounted) {
+          const error = migrationError instanceof Error
+            ? migrationError
+            : new Error(String(migrationError));
+          setMigrationState({ success: false, error });
+          console.error('[Database] Migration failed.', error);
+        }
+      });
+
+      return () => {
+        isMounted = false;
+      };
+    }, []);
+
     useEffect(() => {
       if (success) {
         console.log("Migrazione completata con successo!");
+        try {
+          refreshAllRelationshipScores();
+        } catch (decayError) {
+          console.error('[ScoreDecay] Startup refresh failed.', decayError);
+        }
+        void scheduleDailyReminder().catch((reminderError) => {
+          console.error('[DailyReminder] Scheduling failed.', reminderError);
+        });
       }
-      if (error) {
-        console.error("Errore durante la migrazione:", error);
-      }
-    }, [success, error]);
+    }, [success]);
   
     if (error) {
       return (

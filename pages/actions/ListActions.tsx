@@ -157,9 +157,14 @@ export default function ListActionsPage({
                 accessibilityRole="button"
                 style={styles.deleteButton}
                 onPress={async () => {
-                  await Promise.all(Array.from(selectedActions).map((item) => deleteAction(item.id)));
-                  setSelectionMode(false);
-                  fetchActions();
+                  try {
+                    await Promise.all(Array.from(selectedActions).map((item) => deleteAction(item.id)));
+                    setSelectionMode(false);
+                    await fetchActions();
+                  } catch (error) {
+                    console.error('Failed to delete selected actions:', error);
+                    Alert.alert('Unable to delete actions', 'Please try again.');
+                  }
                 }}
               >
                 <Text style={styles.deleteButtonText}>
