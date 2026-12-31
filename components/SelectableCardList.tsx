@@ -197,7 +197,7 @@ export function SelectableActionList({
       renderCard={(item, isSelected) => (
         <View style={isSelected ? styles.cardMarkedForDeletion : styles.card}>
           <View style={styles.headerRow}>
-            <Text style={[styles.name, styles.actionName]}>{item.name}</Text>
+            <Text style={styles.name}>{item.name}</Text>
             <View style={styles.scoreBadge}>
               <Text style={styles.scoreText}>+{item.reward}</Text>
             </View>
