@@ -8,5 +8,15 @@
         "enableRemoteNotifications": false
       }
     ]
-  ]
+  ],
+  "extra": {
+    "eas": {
+      "projectId": "970abc75-a650-43c3-aab8-aae6613919d9"
+    }
+  },
+  "expo": {
+    "android": {
+      "package": "com.giacomonasi95.rlationshipmanager"
+    }
+  }
 }
